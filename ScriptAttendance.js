@@ -927,14 +927,18 @@ function populateTeacherAttendanceClasses() {
     <option value="" selected>Select</option>
   `;
 
-  Object.keys(teacherAttendanceReportData)
-    .sort()
-    .forEach((className) => {
-      const option = document.createElement("option");
-      option.value = className;
-      option.textContent = className;
-      classSelect.appendChild(option);
-    });
+  const classOrder = CLASS_LIST;
+
+  classOrder.forEach((className) => {
+    // Add only classes that have attendance data
+    if (!teacherAttendanceReportData[className]) return;
+
+    const option = document.createElement("option");
+    option.value = className;
+    option.textContent = className;
+
+    classSelect.appendChild(option);
+  });
 }
 
 function populateTeacherAttendanceTeachers() {
@@ -1219,14 +1223,13 @@ function createTeacherAttendanceTable(
   let rowsHTML = "";
 
   records.forEach((record) => {
-    const percentage = getAttendancePercentage(record);
+    const total = Number(record.total) || 0;
+    const ok = Number(record.ok) || 0;
+    const late = Number(record.late) || 0;
+    const absent = Number(record.absent) || 0;
+    const leaves = Number(record.leaves) || 0;
 
-    const percentageValue = Number(percentage);
-
-    const percentageClass =
-      percentageValue < 75
-        ? "teacher-attendance-red"
-        : "teacher-attendance-green";
+    const notOkPercentage = total ? ((leaves + absent) / total) * 100 : 0;
 
     rowsHTML += `
       <tr>
@@ -1234,45 +1237,30 @@ function createTeacherAttendanceTable(
         ${
           showClassSubject
             ? `
-              <td>
-                ${escapeHTML(record.className || "-")}
-              </td>
-
-              <td>
-                ${escapeHTML(record.subjectName || "-")}
-              </td>
+              <td>${escapeHTML(record.className || "-")}</td>
+              <td>${escapeHTML(record.subjectName || "-")}</td>
             `
             : ""
         }
 
         ${
           !hideTeacher
-            ? `
-              <td>
-                ${escapeHTML(record.teacherName || "-")}
-              </td>
-            `
+            ? `<td>${escapeHTML(record.teacherName || "-")}</td>`
             : ""
         }
 
-        <td class="teacher-attendance-black">${record.ok}</td>
+        <td>${total}</td>
+        <td class="teacher-attendance-green">${ok}</td>
+        <td>${late}</td>
+        <td>${leaves}</td>
+        <td>${absent}</td>
 
-        <td class="teacher-attendance-red">
-          ${record.late}
-        </td>
-
-        <td class="teacher-attendance-red">
-          ${record.absent}
-        </td>
-
-        <td class="teacher-attendance-red">
-          ${record.leaves}
-        </td>
-
-        <td class="teacher-attendance-black">${record.total}</td>
-
-        <td class="${percentageClass}">
-          ${percentage}%
+        <td class="${
+          notOkPercentage > 25
+            ? "teacher-attendance-red"
+            : "teacher-attendance-green"
+        }">
+          ${notOkPercentage.toFixed(2)}%
         </td>
 
       </tr>
@@ -1285,29 +1273,21 @@ function createTeacherAttendanceTable(
       <table class="
         ${hideTeacher ? "feedback-question-table2" : "feedback-question-table3"}
         teacher-attendance-table
-        ${hideTeacher ? "teacher-attendance-teacher-table" : "teacher-attendance-class-subject-table"}
       ">
 
         <thead class="table-header">
           <tr>
 
-            ${
-              showClassSubject
-                ? `
-                  <th>Class</th>
-                  <th>Subject</th>
-                `
-                : ""
-            }
+            ${showClassSubject ? `<th>Class</th><th>Subject</th>` : ""}
 
             ${!hideTeacher ? `<th>Teacher</th>` : ""}
 
-            <th>OK</th>
+            <th>Total Days</th>
+            <th>On Time</th>
             <th>Late</th>
+            <th>Leave</th>
             <th>Absent</th>
-            <th>Leaves</th>
-            <th>Total</th>
-            <th>OK %</th>
+            <th>Absence %</th>
 
           </tr>
         </thead>
@@ -1340,7 +1320,6 @@ function getLowAttendanceRecords() {
     ([className, classData]) => {
       Object.entries(classData).forEach(([subjectName, subjectData]) => {
         Object.entries(subjectData).forEach(([examName, examData]) => {
-          // Apply Exam filter
           if (selectedAttendanceExam && examName !== selectedAttendanceExam) {
             return;
           }
@@ -1348,24 +1327,29 @@ function getLowAttendanceRecords() {
           normalizeAttendanceRecords(examData).forEach((record) => {
             const total = Number(record.total) || 0;
             const ok = Number(record.ok) || 0;
+            const leaves = Number(record.leaves) || 0;
+            const absent = Number(record.absent) || 0;
 
             if (total === 0) return;
 
             const okPercentage = (ok / total) * 100;
 
-            // Only below 75%
+            // Include only teachers with On Time attendance below 75%
             if (okPercentage < 75) {
+              const notOkPercentage = ((leaves + absent) / total) * 100;
+
               records.push({
                 className,
                 subjectName,
                 examName,
                 teacherName: record.teacherName || "",
-                leaves: Number(record.leaves) || 0,
-                absent: Number(record.absent) || 0,
+                leaves,
+                absent,
                 late: Number(record.late) || 0,
-                ok: Number(record.ok) || 0,
+                ok,
                 total,
                 okPercentage,
+                notOkPercentage,
               });
             }
           });
@@ -1374,8 +1358,8 @@ function getLowAttendanceRecords() {
     },
   );
 
-  // Lowest OK % first
-  records.sort((a, b) => a.okPercentage - b.okPercentage);
+  // Highest Not OK % first
+  records.sort((a, b) => b.notOkPercentage - a.notOkPercentage);
 
   return records;
 }
@@ -1396,58 +1380,56 @@ function renderDefaultTeacherAttendanceReport() {
     return;
   }
 
-  // Show Examination column only when All Exams is selected
   const showExamColumn = !selectedAttendanceExam;
 
   let rowsHTML = "";
 
   records.forEach((record) => {
+    const total = Number(record.total) || 0;
+    const ok = Number(record.ok) || 0;
+    const late = Number(record.late) || 0;
+    const leaves = Number(record.leaves) || 0;
+    const absent = Number(record.absent) || 0;
+
+    const notOkPercentage = total ? ((leaves + absent) / total) * 100 : 0;
+
     rowsHTML += `
       <tr>
-
         <td>
           ${escapeHTML(record.className)}
           -
           ${escapeHTML(record.subjectName)}
         </td>
 
-        ${
-          showExamColumn
-            ? `
-              <td>
-                ${escapeHTML(record.examName)}
-              </td>
-            `
-            : ""
-        }
+        ${showExamColumn ? `<td>${escapeHTML(record.examName)}</td>` : ""}
 
-        <td>
-          ${escapeHTML(record.teacherName || "-")}
+        <td>${escapeHTML(record.teacherName || "-")}</td>
+
+        <td>${total}</td>
+
+        <td class="teacher-attendance-green">
+          ${ok}
         </td>
 
-        <td class="teacher-attendance-red">
-          ${record.leaves}
-        </td>
+        <td>${late}</td>
 
-        <td class="teacher-attendance-red">
-          ${record.absent}
-        </td>
+        <td>${leaves}</td>
 
-        <td class="teacher-attendance-red">
-          ${record.late}
-        </td>
+        <td>${absent}</td>
 
-        <td class="teacher-attendance-red">
-          ${record.okPercentage.toFixed(2)}%
+        <td class="${
+          notOkPercentage > 25
+            ? "teacher-attendance-red"
+            : "teacher-attendance-green"
+        }">
+          ${notOkPercentage.toFixed(2)}%
         </td>
-
       </tr>
     `;
   });
 
   output.innerHTML = `
     <div class="teacher-attendance-header">
-
       <h3>
         ${
           selectedAttendanceExam
@@ -1455,40 +1437,35 @@ function renderDefaultTeacherAttendanceReport() {
             : `Teachers with Attendance Below 75% — All Examinations`
         }
       </h3>
-
     </div>
 
     <div class="collection-table-container scrollable-content-table">
-
       <table class="
-  feedback-question-table
-  teacher-attendance-table
-  teacher-attendance-default-table
-  ${showExamColumn ? "all-exams" : "selected-exam"}
-">
-
+        feedback-question-table
+        teacher-attendance-table
+        teacher-attendance-default-table
+        ${showExamColumn ? "all-exams" : "selected-exam"}
+      ">
         <thead class="table-header">
           <tr>
-
             <th>Class - Subject</th>
 
             ${showExamColumn ? `<th>Examination</th>` : ""}
 
             <th>Teacher</th>
-            <th>Leaves</th>
-            <th>Absent</th>
+            <th>Total Days</th>
+            <th>On Time</th>
             <th>Late</th>
-            <th>OK %</th>
-
+            <th>Leave</th>
+            <th>Absent</th>
+            <th>Absence %</th>
           </tr>
         </thead>
 
         <tbody>
           ${rowsHTML}
         </tbody>
-
       </table>
-
     </div>
   `;
 }
