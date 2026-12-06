@@ -698,6 +698,8 @@ function populateJapaResultDataView(data) {
     header.className = "class-header";
     header.textContent = `${className} — ${grouped[className][0].subject}`;
     classCard.appendChild(header);
+    const studentGrid = document.createElement("div");
+    studentGrid.className = "student-grid";
 
     grouped[className].forEach((student) => {
       const row = document.createElement("div");
@@ -729,8 +731,9 @@ function populateJapaResultDataView(data) {
 
       row.appendChild(nameDiv);
       row.appendChild(timeDiv);
-      classCard.appendChild(row);
+      studentGrid.appendChild(row);
     });
+    classCard.appendChild(studentGrid);
 
     const teacher = document.createElement("div");
     teacher.className = "teacher-info";
