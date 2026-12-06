@@ -1250,18 +1250,12 @@ function createTeacherAttendanceTable(
         }
 
         <td>${total}</td>
-        <td class="teacher-attendance-green">${ok}</td>
+        <td>${ok}</td>
         <td>${late}</td>
         <td>${leaves}</td>
         <td>${absent}</td>
 
-        <td class="${
-          notOkPercentage > 25
-            ? "teacher-attendance-red"
-            : "teacher-attendance-green"
-        }">
-          ${notOkPercentage.toFixed(2)}%
-        </td>
+        <td>${notOkPercentage.toFixed(2)}%</td>
 
       </tr>
     `;
@@ -1407,9 +1401,7 @@ function renderDefaultTeacherAttendanceReport() {
 
         <td>${total}</td>
 
-        <td class="teacher-attendance-green">
-          ${ok}
-        </td>
+        <td>${ok}</td>
 
         <td>${late}</td>
 
@@ -1417,13 +1409,7 @@ function renderDefaultTeacherAttendanceReport() {
 
         <td>${absent}</td>
 
-        <td class="${
-          notOkPercentage > 25
-            ? "teacher-attendance-red"
-            : "teacher-attendance-green"
-        }">
-          ${notOkPercentage.toFixed(2)}%
-        </td>
+        <td>${notOkPercentage.toFixed(2)}%</td>
       </tr>
     `;
   });
@@ -1433,8 +1419,8 @@ function renderDefaultTeacherAttendanceReport() {
       <h3>
         ${
           selectedAttendanceExam
-            ? `Teachers with Attendance Below 75% — ${escapeHTML(selectedAttendanceExam)}`
-            : `Teachers with Attendance Below 75% — All Examinations`
+            ? `Teachers Attendance — ${escapeHTML(selectedAttendanceExam)}`
+            : `Teachers Attendance — All Examinations`
         }
       </h3>
     </div>

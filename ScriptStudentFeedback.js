@@ -585,6 +585,10 @@ async function openStudentFeedbackReport() {
 
   populateFeedbackReportClasses();
 
+  populateFeedbackReportExams();
+
+  renderDefaultFeedbackReport();
+
   console.log(studentFeedbackReportData);
 
   document.getElementById("studentFeedbackReportHeading").innerHTML =
@@ -612,8 +616,8 @@ function populateFeedbackReportClasses() {
   });
 
   resetFeedbackReportSubject();
-  resetFeedbackReportExam();
 
+  // Do not reset the selected exam
   clearFeedbackReportOutput();
 }
 
@@ -649,35 +653,46 @@ function populateFeedbackReportSubjects() {
 function populateFeedbackReportExams() {
   const select = document.getElementById("feedbackReportExam");
 
+  // Preserve selected exam
+  const selectedExam = feedbackReportExam;
+
   select.innerHTML = `<option value="">All Exams</option>`;
 
-  const classData = studentFeedbackReportData[feedbackReportClass];
+  const examSet = new Set();
 
-  if (!classData) return;
-
-  let examNames = [];
-
-  if (feedbackReportSubject) {
-    // Exams of selected subject
-    const subjectData = classData[feedbackReportSubject];
-
-    if (subjectData) {
-      examNames = Object.keys(subjectData);
-    }
-  } else {
-    // Unique exams across all subjects
-    const examSet = new Set();
-
-    Object.values(classData).forEach((subjectData) => {
-      Object.keys(subjectData).forEach((examName) => {
-        examSet.add(examName);
+  // DEFAULT VIEW: no class selected
+  if (!feedbackReportClass) {
+    Object.values(studentFeedbackReportData).forEach((classData) => {
+      Object.values(classData || {}).forEach((subjectData) => {
+        Object.keys(subjectData || {}).forEach((examName) => {
+          examSet.add(examName);
+        });
       });
     });
+  } else {
+    // CLASS SELECTED
+    const classData = studentFeedbackReportData[feedbackReportClass];
 
-    examNames = [...examSet];
+    if (classData) {
+      if (feedbackReportSubject) {
+        // Exams of selected subject
+        const subjectData = classData[feedbackReportSubject];
+
+        Object.keys(subjectData || {}).forEach((examName) => {
+          examSet.add(examName);
+        });
+      } else {
+        // Exams across all subjects of selected class
+        Object.values(classData).forEach((subjectData) => {
+          Object.keys(subjectData || {}).forEach((examName) => {
+            examSet.add(examName);
+          });
+        });
+      }
+    }
   }
 
-  examNames.forEach((examName) => {
+  [...examSet].sort().forEach((examName) => {
     const option = document.createElement("option");
 
     option.value = examName;
@@ -685,6 +700,20 @@ function populateFeedbackReportExams() {
 
     select.appendChild(option);
   });
+
+  // If selected exam is not listed for this subject,
+  // keep it in the dropdown so selection is not lost
+  if (selectedExam && !examSet.has(selectedExam)) {
+    const option = document.createElement("option");
+
+    option.value = selectedExam;
+    option.textContent = selectedExam;
+
+    select.appendChild(option);
+  }
+
+  // Restore selected exam
+  select.value = selectedExam || "";
 
   select.disabled = false;
 }
@@ -706,13 +735,14 @@ function resetFeedbackReportSubject() {
 function resetFeedbackReportExam() {
   const select = document.getElementById("feedbackReportExam");
 
-  select.innerHTML = `<option value="" selected>
-       All Exams
-     </option>`;
+  if (!select) return;
 
-  select.disabled = true;
+  select.innerHTML = `<option value="" selected>All Exams</option>`;
 
   feedbackReportExam = "";
+
+  // Keep enabled in default view
+  select.disabled = false;
 }
 
 function createFeedbackSubjectTable(exams) {
@@ -954,6 +984,99 @@ function buildFeedbackStatistics(exams) {
 /* =========================================================
    RENDER REPORT
 ========================================================= */
+
+function renderDefaultFeedbackReport() {
+  const teacherMap = {};
+
+  Object.entries(studentFeedbackReportData).forEach(
+    ([className, classData]) => {
+      Object.entries(classData || {}).forEach(([subjectName, subjectData]) => {
+        Object.entries(subjectData || {}).forEach(([examName, examData]) => {
+          if (feedbackReportExam && examName !== feedbackReportExam) {
+            return;
+          }
+          const teacherName = examData.teacherName || "-";
+
+          const classSubject = `${className} - ${subjectName}`;
+
+          const key = `${teacherName}|${classSubject}`;
+
+          if (!teacherMap[key]) {
+            teacherMap[key] = {
+              teacherName,
+              classSubject,
+              good: 0,
+              noGood: 0,
+            };
+          }
+
+          const students = parseFeedbackString(examData.feedback || "");
+
+          students.forEach((student) => {
+            teacherMap[key].good += student.good.length;
+            teacherMap[key].noGood += student.noGood.length;
+          });
+        });
+      });
+    },
+  );
+
+  const rows = Object.values(teacherMap)
+    .map((data) => {
+      const total = data.good + data.noGood;
+
+      const noGoodPercentage = total ? (data.noGood / total) * 100 : 0;
+
+      return {
+        ...data,
+        noGoodPercentage,
+      };
+    })
+    .sort((a, b) => b.noGoodPercentage - a.noGoodPercentage)
+    .map(
+      (data, index) => `
+      <tr>
+        <td>${index + 1}</td>
+        <td>${escapeFeedbackHTML(data.teacherName)}</td>
+        <td>${escapeFeedbackHTML(data.classSubject)}</td>
+        <td class="feedback-no-good">${data.noGoodPercentage.toFixed(2)}%</td>
+      </tr>
+    `,
+    )
+    .join("");
+
+  document.getElementById("feedbackReportOutput").innerHTML = `
+    <br/>
+<h3>
+  Teacher-wise Student Feedback
+  ${feedbackReportExam ? ` - ${escapeFeedbackHTML(feedbackReportExam)}` : " - All Examinations"}
+</h3>
+<br/>
+
+    <div class="collection-table-container scrollable-content-table">
+      <table class="feedback-question-table-def">
+        <thead class="table-header">
+          <tr>
+            <th>S No.</th>
+            <th>Teacher Name</th>
+            <th>Class - Subject</th>
+            <th>Not OK %</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${
+            rows ||
+            `
+            <tr>
+              <td colspan="4">No feedback found.</td>
+            </tr>
+          `
+          }
+        </tbody>
+      </table>
+    </div>
+  `;
+}
 
 function renderStudentFeedbackReport() {
   if (!feedbackReportClass) {
@@ -1198,27 +1321,35 @@ function clearFeedbackReportOutput() {
    CLASS CHANGE
 ========================================================= */
 
+/* =========================================================
+   CLASS CHANGE
+========================================================= */
+
 document
   .getElementById("feedbackReportClass")
   .addEventListener("change", function () {
     feedbackReportClass = this.value;
 
-    feedbackReportSubject = "";
-    feedbackReportExam = "";
-
+    // Reset subject only
     resetFeedbackReportSubject();
-    resetFeedbackReportExam();
 
     if (feedbackReportClass) {
       populateFeedbackReportSubjects();
-      populateFeedbackReportExams();
+    }
 
-      // Show overall report for all subjects and all exams
+    // Rebuild exam options but preserve selected exam
+    populateFeedbackReportExams();
+
+    if (feedbackReportClass) {
       renderStudentFeedbackReport();
     } else {
-      clearFeedbackReportOutput();
+      renderDefaultFeedbackReport();
     }
   });
+
+/* =========================================================
+   SUBJECT CHANGE
+========================================================= */
 
 /* =========================================================
    SUBJECT CHANGE
@@ -1228,15 +1359,12 @@ document
   .getElementById("feedbackReportSubject")
   .addEventListener("change", function () {
     feedbackReportSubject = this.value;
-    feedbackReportExam = "";
 
-    resetFeedbackReportExam();
+    // Keep the selected exam
+    // Do not reset feedbackReportExam
+    // Do not call resetFeedbackReportExam()
 
-    if (feedbackReportSubject) {
-      populateFeedbackReportExams();
-    } else if (feedbackReportClass) {
-      populateFeedbackReportExams();
-    }
+    populateFeedbackReportExams();
 
     renderStudentFeedbackReport();
   });
@@ -1250,5 +1378,11 @@ document
   .addEventListener("change", function () {
     feedbackReportExam = this.value;
 
-    renderStudentFeedbackReport();
+    if (!feedbackReportClass) {
+      // Default view: filter teacher-wise report by exam
+      renderDefaultFeedbackReport();
+    } else {
+      // Class selected: use existing class report
+      renderStudentFeedbackReport();
+    }
   });
