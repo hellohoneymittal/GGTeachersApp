@@ -1233,12 +1233,10 @@ function createTeacherAttendanceTable(
 
     rowsHTML += `
       <tr>
-
         ${
           showClassSubject
             ? `
-              <td>${escapeHTML(record.className || "-")}</td>
-              <td>${escapeHTML(record.subjectName || "-")}</td>
+              <td>${escapeHTML(record.className || "-")} - ${escapeHTML(record.subjectName || "-")}</td>
             `
             : ""
         }
@@ -1248,7 +1246,6 @@ function createTeacherAttendanceTable(
             ? `<td>${escapeHTML(record.teacherName || "-")}</td>`
             : ""
         }
-
         <td>${total}</td>
         <td>${ok}</td>
         <td>${late}</td>
@@ -1264,15 +1261,12 @@ function createTeacherAttendanceTable(
   return `
     <div class="collection-table-container scrollable-content-table">
 
-      <table class="
-        ${hideTeacher ? "feedback-question-table2" : "feedback-question-table3"}
-        teacher-attendance-table
-      ">
+      <table class="feedback-question-table teacher-attendance-table">
 
         <thead class="table-header">
           <tr>
 
-            ${showClassSubject ? `<th>Class</th><th>Subject</th>` : ""}
+            ${showClassSubject ? `<th>Class - Subject</th>` : ""}
 
             ${!hideTeacher ? `<th>Teacher</th>` : ""}
 
@@ -1428,16 +1422,12 @@ function renderDefaultTeacherAttendanceReport() {
     <div class="collection-table-container scrollable-content-table">
       <table class="
         feedback-question-table
-        teacher-attendance-table
         teacher-attendance-default-table
         ${showExamColumn ? "all-exams" : "selected-exam"}
       ">
         <thead class="table-header">
           <tr>
-            <th>Class - Subject</th>
-
-            ${showExamColumn ? `<th>Examination</th>` : ""}
-
+            <th>Class - Subject</th>${showExamColumn ? `<th>Examination</th>` : ""}
             <th>Teacher</th>
             <th>Total Days</th>
             <th>On Time</th>

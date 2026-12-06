@@ -332,52 +332,32 @@
 
 /* Teacher Attendance Table - reuse Feedback Report table styling */
 .teacher-attendance-table td:first-child {
-  width: 13%;
+  width: 25%;
   text-align: left;
-  vertical-align: middle;
+  padding: 8px 5px 8px 5px;
 }
 
+.teacher-attendance-table td:nth-child(4),
+.teacher-attendance-table td:nth-child(5),
+.teacher-attendance-table td:nth-child(6),
+.teacher-attendance-table td:nth-child(7),
+.teacher-attendance-table td:nth-child(3),
 .teacher-attendance-table td:nth-child(2) {
-  width: 13%;
-  text-align: left;
-  vertical-align: middle;
-}
-
-.teacher-attendance-table td:nth-child(3) {
-  vertical-align: middle;
-}
-
-.teacher-attendance-table th:first-child {
-  width: 13%;
+  width: 15%;
   text-align: center;
-  vertical-align: middle;
-}
-
-.teacher-attendance-table th:nth-child(2) {
-  width: 13%;
-  text-align: center;
-  vertical-align: middle;
-}
-
-.teacher-attendance-table th:nth-child(3) {
-  width: 20%;
-  text-align: center;
-  vertical-align: middle;
+  padding: 10px 5px 5px 5px;
 }
 
 .teacher-attendance-table th:nth-child(4),
-.teacher-attendance-table td:nth-child(4),
 .teacher-attendance-table th:nth-child(5),
-.teacher-attendance-table td:nth-child(5),
 .teacher-attendance-table th:nth-child(6),
-.teacher-attendance-table td:nth-child(6),
 .teacher-attendance-table th:nth-child(7),
-.teacher-attendance-table td:nth-child(7),
-.teacher-attendance-table th:nth-child(8),
-.teacher-attendance-table td:nth-child(8),
-.teacher-attendance-table th:nth-child(9),
-.teacher-attendance-table td:nth-child(9) {
-  width: 7.3%;
+.teacher-attendance-table th:nth-child(3),
+.teacher-attendance-table th:nth-child(2),
+.teacher-attendance-table th:nth-child(1) {
+  width: 15%;
+  text-align: center;
+  padding: 5px 5px 5px 5px;
 }
 
 /* Attendance below 75% */
@@ -446,6 +426,7 @@
 .teacher-attendance-default-table.all-exams td:nth-child(1) {
   width: 22%;
   vertical-align: middle;
+  text-align: left;
 }
 
 .teacher-attendance-default-table.all-exams th:nth-child(1) {
@@ -499,28 +480,49 @@
 }
 
 /* Specific Exam selected */
-.teacher-attendance-default-table.selected-exam th:nth-child(1),
-.teacher-attendance-default-table.selected-exam td:nth-child(1) {
-  width: 25%;
+.teacher-attendance-default-table.selected-exam th:nth-child(1) {
+  width: 30%;
+  text-align: center;
 }
 
-.teacher-attendance-default-table.selected-exam th:nth-child(2),
-.teacher-attendance-default-table.selected-exam td:nth-child(2) {
-  width: 35%;
+.teacher-attendance-default-table.selected-exam td:nth-child(1) {
+  width: 30%;
   text-align: left;
+}
+
+.teacher-attendance-default-table.selected-exam th:nth-child(2) {
+  width: 35%;
+  text-align: center;
+  vertical-align: center;
+}
+
+.teacher-attendance-default-table.selected-exam td:nth-child(2) {
+  text-align: left;
+  padding: 35px 5px 0px 5px;
+  width: 40%;
 }
 
 /* Leaves, Absent, Late, OK % — equal widths */
 .teacher-attendance-default-table.selected-exam th:nth-child(3),
-.teacher-attendance-default-table.selected-exam td:nth-child(3),
 .teacher-attendance-default-table.selected-exam th:nth-child(4),
-.teacher-attendance-default-table.selected-exam td:nth-child(4),
 .teacher-attendance-default-table.selected-exam th:nth-child(5),
-.teacher-attendance-default-table.selected-exam td:nth-child(5),
 .teacher-attendance-default-table.selected-exam th:nth-child(6),
-.teacher-attendance-default-table.selected-exam td:nth-child(6) {
+.teacher-attendance-default-table.selected-exam th:nth-child(7),
+.teacher-attendance-default-table.selected-exam th:nth-child(8) {
   width: 10%;
   text-align: center;
+  padding: 5px 5px 5px 5px;
+}
+
+.teacher-attendance-default-table.selected-exam td:nth-child(3),
+.teacher-attendance-default-table.selected-exam td:nth-child(4),
+.teacher-attendance-default-table.selected-exam td:nth-child(5),
+.teacher-attendance-default-table.selected-exam td:nth-child(6),
+.teacher-attendance-default-table.selected-exam td:nth-child(7),
+.teacher-attendance-default-table.selected-exam td:nth-child(8) {
+  width: 10%;
+  text-align: center;
+  padding: 35px 5px 0px 5px;
 }
 
 /* =========================================
@@ -581,102 +583,6 @@
 .teacher-attendance-teacher-table td:nth-child(8) {
   width: 10%;
   text-align: center;
-}
-
-.feedback-question-table2 {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-}
-
-.feedback-question-table2 th,
-.feedback-question-table2 td {
-  border: 1px solid #000;
-  padding: 5px 5px 5px 5px;
-  line-height: 1.2;
-  vertical-align: top;
-  font-size: 16px;
-}
-
-.feedback-question-table2 th {
-  background: #52609a;
-  text-align: center;
-}
-
-.feedback-question-table2 td:first-child {
-  width: 20%;
-  text-align: center;
-  padding: 0px 5px 18px;
-}
-
-.feedback-question-table2 th:first-child {
-  width: 16%;
-  text-align: center;
-}
-
-.feedback-question-table2 th:nth-child(2) {
-  width: 16%;
-  text-align: center;
-}
-
-.feedback-question-table2 td:nth-child(2) {
-  width: 20%;
-  text-align: center;
-  padding: 0px 5px 18px;
-}
-
-.feedback-question-table2 td:nth-child(4),
-.feedback-question-table2 td:nth-child(5),
-.feedback-question-table2 td:nth-child(6),
-.feedback-question-table2 td:nth-child(8) {
-  width: 14%;
-  text-align: center;
-  padding: 0px 5px 18px;
-}
-
-.feedback-question-table2 th:nth-child(3),
-.feedback-question-table2 th:nth-child(4) {
-  text-align: center;
-}
-
-.feedback-question-table3 {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-}
-
-.feedback-question-table3 th,
-.feedback-question-table3 td {
-  border: 1px solid #000;
-  padding: 5px 5px 5px 5px;
-  line-height: 1.2;
-  vertical-align: top;
-  font-size: 16px;
-}
-
-.feedback-question-table3 th {
-  background: #52609a;
-  text-align: center;
-}
-
-.feedback-question-table3 td:first-child {
-  width: 24%;
-  text-align: center;
-  padding: 0px 5px 18px;
-}
-
-.feedback-question-table3 th:first-child {
-  width: 24%;
-  text-align: center;
-}
-
-.feedback-question-table3 td:nth-child(4),
-.feedback-question-table3 td:nth-child(5),
-.feedback-question-table3 td:nth-child(3),
-.feedback-question-table3 td:nth-child(7) {
-  width: 14%;
-  text-align: center;
-  padding: 0px 5px 18px;
 }
 
 /* Add teacher search in attendance report: */
