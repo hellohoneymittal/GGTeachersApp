@@ -1833,55 +1833,110 @@ input[type="radio"] {
   }
 }
 
+/* Japa Result Display */
+
 .class-card {
   background: #fff;
   border-radius: 12px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   margin: 16px 0;
-  padding: 16px;
+  padding: 20px;
+  width: 100%;
+  box-sizing: border-box;
   font-family: "Poppins", sans-serif;
 }
 
 .class-header {
-  font-size: 1.2rem;
-  font-weight: 600;
+  font-size: 1.3rem;
+  font-weight: 700;
   color: #2b579a;
-  margin-bottom: 10px;
+  margin-bottom: 18px;
   border-bottom: 2px solid #f0f0f0;
-  padding-bottom: 6px;
+  padding-bottom: 10px;
+  text-align: center;
+}
+
+/* Student cards arranged in a responsive grid */
+.student-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  width: 100%;
 }
 
 .student-row {
   display: flex;
-  gap: 15px;
-  justify-content: flex-start;
+  flex-direction: column;
+  justify-content: center;
   align-items: center;
-  padding: 8px 0;
-  border-bottom: 1px dashed #ddd;
-}
-
-.student-row:last-child {
-  border-bottom: none;
+  gap: 8px;
+  padding: 16px 10px;
+  border-radius: 10px;
+  min-height: 90px;
+  box-sizing: border-box;
+  text-align: center;
+  border: none;
 }
 
 .student-name {
-  font-weight: 500;
+  font-size: 16px;
+  font-weight: 600;
   color: white;
-  padding-left: 5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .student-time {
-  font-weight: 600;
+  font-size: 20px;
+  font-weight: 700;
   color: white;
-  padding-right: 5px;
+  line-height: 1.4;
+}
+
+/* Green and red result backgrounds */
+.japa-good {
+  background-color: #218838;
+  color: white;
+}
+
+.japa-low {
+  background-color: #d93025;
+  color: white;
 }
 
 .teacher-info {
-  font-size: 0.9rem;
+  font-size: 15px;
   color: #666;
-  margin-top: 8px;
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid #eee;
   text-align: right;
   font-style: italic;
+}
+
+/* Mobile adjustments */
+@media (max-width: 480px) {
+  .class-card {
+    padding: 12px;
+  }
+
+  .student-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .student-row {
+    padding: 12px 6px;
+    min-height: 80px;
+  }
+
+  .student-name {
+    font-size: 14px;
+  }
+
+  .student-time {
+    font-size: 17px;
+  }
 }
 
 .japaWindow-student-container {
