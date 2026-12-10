@@ -1918,24 +1918,43 @@ input[type="radio"] {
 @media (max-width: 480px) {
   .class-card {
     padding: 12px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow: hidden;
   }
 
   .student-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
+    min-width: 0;
   }
 
   .student-row {
-    padding: 12px 6px;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 10px 8px;
     min-height: 80px;
+    min-width: 0;
+    width: 100%;
+    gap: 6px;
+    text-align: left;
   }
 
   .student-name {
+    width: 100%;
+    min-width: 0;
     font-size: 14px;
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
   }
 
   .student-time {
+    width: 100%;
     font-size: 17px;
+    line-height: 1.4;
   }
 }
 
