@@ -652,7 +652,20 @@ async function callMarkAttendanceClick() {
     apiPayload["sendWhatsappFlag"] = 1;
     CALL_API_CF_WITHOUT_LOADING("SAVE_ATTENDANCE", apiPayload);
     SHOW_SUCCESS_POPUP("Attendance marked successfully!", async () => {
-      if (selectedClass.includes("Keshava") || japaFlag == 1) {
+      const now = new Date();
+      const currentHour = now.getHours();
+      const currentMinutes = now.getMinutes();
+
+      const isSevenAM = currentHour === 7;
+      const isAfter1230 =
+        currentHour > 12 || (currentHour === 12 && currentMinutes >= 30);
+
+      if (
+        selectedClass.includes("Keshava") ||
+        japaFlag == 1 ||
+        isSevenAM ||
+        isAfter1230
+      ) {
         teacherMarkTime = "";
         homePageClick();
         return;
