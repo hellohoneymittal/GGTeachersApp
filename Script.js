@@ -667,6 +667,8 @@ async function callMarkAttendanceClick() {
         isAfter1230
       ) {
         teacherMarkTime = "";
+        if (isSevenAM || isAfter1230)
+          SHOW_INFO_POPUP("Japa SKIPPED for students for this period!");
         homePageClick();
         return;
       }
