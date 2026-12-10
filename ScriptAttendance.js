@@ -516,7 +516,9 @@ async function openAttendanceWindow() {
   }
 
   if (currentMinutes > endMinutes || currentMinutes < startMinutes) {
-    SHOW_INFO_POPUP("⚠️ Cannot mark attendance outside of school hours!");
+    SHOW_INFO_POPUP(
+      `⚠️ Cannot mark attendance outside of school hours (${school_start_time} - ${school_end_time})!`,
+    );
     return;
   }
 
