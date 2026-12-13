@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="StylesExam.css" />
     <link rel="stylesheet" href="StyleUtSyllabus.css" />
     <link rel="stylesheet" href="StylesReports.css" />
+    <link rel="stylesheet" href="StylesDateSheet.css" />
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.0/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.2/html2pdf.bundle.min.js"></script>
@@ -171,6 +172,7 @@
                       "
                     >
                       Issue/Query/Feedback
+                    </button>
                     <button class="green" onclick="openLeavesWindow()">
                       Apply Leaves
                     </button>
@@ -311,6 +313,18 @@
                     >
                       Special Entry System
                     </button>
+
+                    <button
+                      class="green"
+                      id="gendtsheet"
+                      onclick="
+                        IsLoading(true);
+                        openCreateDateSheetWindow();
+                      "
+                    >
+                      Assign/Update Exam Invigilators
+                    </button>
+
                     <button
                       class="green"
                       id="giveQPBtn"
@@ -318,6 +332,15 @@
                       style="display: none"
                     >
                       Distribute Question Papers
+                    </button>
+
+                    <button
+                      class="green"
+                      id="updateUTSyllabusBtn"
+                      onclick="proceedToMainScreen('edit')"
+                      style="display: none"
+                    >
+                      Update UT Syllabus
                     </button>
 
                     <button
@@ -336,15 +359,6 @@
                       style="display: none"
                     >
                       Yearly Kit Payment Dashboard
-                    </button>
-
-                    <button
-                      class="green"
-                      id="updateUTSyllabusBtn"
-                      onclick="proceedToMainScreen('edit')"
-                      style="display: none"
-                    >
-                      Update UT Syllabus
                     </button>
                   </div>
                 </div>
@@ -1725,6 +1739,64 @@
           </div>
         </div>
       </div>
+
+      <div class="popup" id="createExamDatesheetPopup">
+        <div class="popup-content scrollable-content cds-popup">
+          <img
+            src="https://drive.google.com/thumbnail?id=15-SQ9oW0U2eX2vsWmyxvmhwu9Q1QgOZm&sz=w500"
+            alt="School Logo"
+          />
+          <h2>Examination Invigilator Assignment</h2>
+
+          <p id="cdsScheduleMessage" class="cds-note">
+            Loading examination schedule...
+          </p>
+
+          <div class="controlRow">
+            <label class="width30" for="cdsDate">Exam Date</label>
+            <select class="width70" id="cdsDate">
+              <option value="">Select Exam Date</option>
+            </select>
+          </div>
+
+          <div class="controlRow">
+            <label class="width30" for="cdsSlot">Time Slot</label>
+            <select class="width70" id="cdsSlot">
+              <option value="">Select Time Slot</option>
+            </select>
+          </div>
+
+          <div id="cdsAssignmentRows" class="cds-assignment-container">
+            <div class="cds-empty">Choose an exam date and time slot.</div>
+          </div>
+
+          <br />
+
+          <h3>Draft Assignments</h3>
+          <div id="cdsSavedEntries" class="cds-draft-container">
+            <div class="cds-empty">No assignments saved in this draft yet.</div>
+          </div>
+
+          <div class="button-row">
+            <button
+              class="red"
+              type="button"
+              onclick="cdsCloseCreateDatesheet()"
+            >
+              Back
+            </button>
+            <button
+              type="button"
+              id="cdsFinalSubmitBtn"
+              class="green"
+              onclick="cdsSubmitFinalAssignments()"
+              disabled
+            >
+              Submit Schedule
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <script src="ScriptConstants.js"></script>
@@ -1744,6 +1816,7 @@
     <script src="ScriptFeedback.js"></script>
     <script src="ScriptExamination.js"></script>
     <script src="ScriptNewExam.js"></script>
+    <script src="ScriptCreateExamDatesheet.js"></script>
     <script src="ScriptStudentFeedback.js"></script>
   </body>
 </html>
