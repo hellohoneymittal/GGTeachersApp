@@ -43,75 +43,49 @@ function cdsGetRowInvigilators(row) {
 
 async function openCreateDateSheetWindow() {
   try {
-    const [timetableResult, datesheetResult, dutiesResult] = await Promise.all([
-      CALL_API_CF_WITHOUT_LOADING("GET_ALL_CLASS_TIMETABLE", {}),
-      CALL_API_CF_WITHOUT_LOADING("GET_DATESHEET", {}),
-      CALL_API_CF_WITHOUT_LOADING("GET_EXAM_DUTIES", {}),
-    ]);
+    const result = await CALL_API_CF("GET_EXAM_INVIGILATION_DATA", {});
 
-    // Validate all three responses
-    if (
-      !timetableResult?.status ||
-      !timetableResult.data ||
-      typeof timetableResult.data === "string"
-    ) {
+    if (!result?.status || !result.data || result.data.status === false) {
       throw new Error(
-        typeof timetableResult?.data === "string"
-          ? timetableResult.data
-          : "Unable to fetch the class timetable.",
+        result?.data?.message || "Unable to fetch invigilation data.",
       );
     }
 
-    if (
-      !datesheetResult?.status ||
-      !datesheetResult.data ||
-      typeof datesheetResult.data === "string"
-    ) {
-      throw new Error(
-        typeof datesheetResult?.data === "string"
-          ? datesheetResult.data
-          : "Unable to fetch the examination datesheet.",
-      );
+    const data = result.data;
+
+    // Timetable and teachers
+    const timetableData = data.timetable.data || data.timetable;
+
+    if (!timetableData?.output) {
+      throw new Error("Unable to fetch the class timetable.");
     }
 
-    if (
-      !dutiesResult?.status ||
-      !dutiesResult.data ||
-      typeof dutiesResult.data === "string"
-    ) {
-      throw new Error(
-        typeof dutiesResult?.data === "string"
-          ? dutiesResult.data
-          : "Unable to fetch saved invigilation assignments.",
-      );
-    }
+    cdsTimetableData = timetableData.output || {};
 
-    // Process responses
-    cdsTimetableData = timetableResult.data.output || {};
-
-    cdsTeacherList = Array.isArray(timetableResult.data.teacherList)
-      ? timetableResult.data.teacherList
+    cdsTeacherList = Array.isArray(timetableData.teacherList)
+      ? timetableData.teacherList
       : [];
 
-    cdsExamSchedule = cdsGetDatesheetOutput(datesheetResult.data);
+    // Datesheet
+    cdsExamSchedule = cdsGetDatesheetOutput(
+      data.datesheet.data || data.datesheet,
+    );
 
-    const savedAssignments = Array.isArray(dutiesResult.data.assignments)
-      ? dutiesResult.data.assignments
+    // Previously saved duties
+    const dutiesData = data.duties.data || data.duties;
+
+    const savedAssignments = Array.isArray(dutiesData.assignments)
+      ? dutiesData.assignments
       : [];
 
-    cdsEntries = savedAssignments.map((e) => ({
+    cdsEntries = savedAssignments.map((e, index) => ({
+      id: `saved_${index}_${e.date}_${e.slot}_${e.className}`,
       date: e.date,
       slot: e.slot,
       className: e.className,
       subject: e.subject,
-      invigilators: Array.isArray(e.invigilators)
-        ? e.invigilators.filter(Boolean)
-        : e.teacher
-          ? [e.teacher]
-          : [],
+      invigilators: cdsGetEntryInvigilators(e),
     }));
-
-    console.log("Loaded assignments:", cdsEntries);
 
     if (!cdsTeacherList.length) {
       throw new Error("The teacher list is empty in the class timetable.");
@@ -128,13 +102,10 @@ async function openCreateDateSheetWindow() {
     cdsRenderDraftAssignments();
     cdsUpdateFinalSubmitButton();
 
-    IsLoading(false);
-
-    // Open the next window after all processing is complete
     SHOW_SPECIFIC_DIV("createExamDatesheetPopup");
   } catch (error) {
     console.error("Create datesheet error:", error);
-    IsLoading(false);
+
     SHOW_ERROR_POPUP(
       error.message || "Unable to load the examination datesheet.",
     );
@@ -997,4 +968,22 @@ function cdsUpdateFinalSubmitButton() {
   const result = cdsCheckAllSlotsComplete();
 
   button.disabled = !result.complete;
+}
+
+function cdsGetEntryInvigilators(entry) {
+  if (Array.isArray(entry.invigilators)) {
+    return entry.invigilators.filter(Boolean);
+  }
+
+  if (typeof entry.invigilators === "string") {
+    return entry.invigilators
+      .split(/\r?\n/)
+      .map((name) => name.trim())
+      .filter(Boolean);
+  }
+
+  if (entry.teacher) return [entry.teacher];
+  if (entry.invigilator) return [entry.invigilator];
+
+  return [];
 }
