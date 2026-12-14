@@ -154,3 +154,42 @@
 .cds-teacher-option > span {
   padding-left: 10px;
 }
+
+.cds-teacher-summary {
+  margin-bottom: 20px;
+  padding: 15px;
+  border-radius: 8px;
+}
+
+.cds-teacher-summary h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.cds-summary-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.cds-summary-table th,
+.cds-summary-table td {
+  padding: 9px 12px;
+  border: 1px solid black;
+  text-align: left;
+}
+
+.cds-summary-table th:last-child,
+.cds-summary-table td:last-child {
+  text-align: center;
+}
+
+.cds-summary-table thead {
+  background: #52609a;
+  color: white;
+}
+
+.cds-summary-table tfoot {
+  background: #52609a;
+  color: white;
+  font-weight: bold;
+}
