@@ -914,7 +914,10 @@ async function openTimeTableWindow() {
       return;
     }
 
-    if (Object.keys(finalResult.data).length == 0) {
+    if (
+      Object.keys(finalResult.data[`Timetable for: ${selectedTeacher}`])
+        .length == 0
+    ) {
       SHOW_INFO_POPUP("No classes scheduled for you!");
       return;
     }
@@ -927,9 +930,44 @@ async function openTimeTableWindow() {
       "",
       "",
       ["Ok"],
+      ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
     );
   } else {
     SHOW_ERROR_POPUP("Unable to fetch the timetable!!");
+    return;
+  }
+}
+
+async function openExamDutyWindow() {
+  const outputData = await CALL_API_CF("GET_TEACHER_EXAM_DUTY", {
+    teacherName: selectedTeacher,
+  });
+  if (outputData?.status && outputData.data) {
+    let finalResult = outputData.data;
+    if (typeof finalResult === "string" && finalResult.includes("ERR")) {
+      SHOW_ERROR_POPUP(finalResult.split("ERR: ")[1]);
+      return;
+    }
+
+    if (
+      Object.keys(finalResult.data[`Duty for: ${selectedTeacher}`]).length == 0
+    ) {
+      SHOW_INFO_POPUP("No duty scheduled for you!");
+      return;
+    }
+
+    openVerifyDetailsWindow(
+      finalResult.header,
+      [`Duty for: ${selectedTeacher}`],
+      finalResult.data,
+      homePageClick,
+      "",
+      "",
+      ["Ok"],
+      Object.keys(finalResult.data[`Duty for: ${selectedTeacher}`]).sort(),
+    );
+  } else {
+    SHOW_ERROR_POPUP("Unable to fetch the exam duties!!");
     return;
   }
 }
