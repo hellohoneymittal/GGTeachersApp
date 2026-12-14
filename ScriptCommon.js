@@ -1367,6 +1367,7 @@ function openVerifyDetailsWindow(
   returnId = "",
   gridHeading = "Verify Details",
   buttonLables = ["Submit", "Back"],
+  row_order = null,
 ) {
   const parent_popup = document.getElementById("verificationGridPopup");
   const popup = document.getElementById("verificationGridSubPopup");
@@ -1461,7 +1462,7 @@ function openVerifyDetailsWindow(
       columnNames,
       inputMap[headerArr[cntr]],
       cntr,
-      ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+      row_order,
     );
   }
 
