@@ -4,6 +4,10 @@
  * GET_DATESHEET           - examination schedule
  * GET_EXAM_DUTIES         - fetch saved invigilation assignments
  * SAVE_EXAM_DUTIES        - save/update invigilation assignments
+ *
+ * Slots sharing the same starting time are displayed/filled together.
+ * Each class assignment retains its original slot in saved output.
+ * Class rows follow the global CLASS_LIST order.
  */
 
 let cdsTimetableData = {};
@@ -158,6 +162,8 @@ function cdsIsSlotKey(key) {
   return /^\s*\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}\s*$/.test(String(key));
 }
 
+// Extract the starting time of a slot.
+// Example: "07:30 - 08:25" returns "07:30".
 function cdsGetSlotStart(slot) {
   return String(slot || "")
     .split("-")[0]
@@ -175,7 +181,7 @@ function cdsBuildScheduleIndex() {
 
   Object.entries(cdsExamSchedule || {}).forEach(
     ([className, classSchedule]) => {
-      // Exclude all Keshava classes.
+      // Existing rule: Exclude all Keshava classes.
       if (/keshava/i.test(className)) return;
 
       if (
@@ -230,12 +236,18 @@ function cdsBuildScheduleIndex() {
     .filter((d) => Object.keys(cdsSlotsByDate[d] || {}).length)
     .sort((a, b) => cdsParseDate(a) - cdsParseDate(b));
 
-  // Sort classes alphabetically within each slot.
+  // Sort classes using the preferred order in CLASS_LIST.
   Object.values(cdsSlotsByDate).forEach((slotMap) => {
     Object.values(slotMap).forEach((rows) => {
-      rows.sort((a, b) =>
-        a.className.localeCompare(b.className, undefined, { numeric: true }),
-      );
+      rows.sort((a, b) => {
+        const indexA = CLASS_LIST.indexOf(a.className);
+        const indexB = CLASS_LIST.indexOf(b.className);
+
+        const orderA = indexA === -1 ? Infinity : indexA;
+        const orderB = indexB === -1 ? Infinity : indexB;
+
+        return orderA - orderB;
+      });
     });
   });
 }
@@ -296,18 +308,30 @@ function cdsFillDateDropdown() {
 }
 
 function cdsFillSlotDropdown() {
-  const slots = Object.keys(cdsSlotsByDate[cdsCurrentDate] || {}).sort((a, b) =>
-    cdsGetSlotStart(a).localeCompare(cdsGetSlotStart(b)),
-  );
+  const slots = Object.keys(cdsSlotsByDate[cdsCurrentDate] || {});
 
-  cdsFillSelectElement(
-    "cdsSlot",
-    slots.map((s) => ({
-      value: s,
-      label: s,
-    })),
-    "Select Time Slot",
-  );
+  // Group slots by starting time.
+  const groupedSlots = {};
+
+  slots.forEach((slot) => {
+    const startTime = cdsGetSlotStart(slot);
+
+    if (!groupedSlots[startTime]) {
+      groupedSlots[startTime] = [];
+    }
+
+    groupedSlots[startTime].push(slot);
+  });
+
+  // One dropdown option per starting time.
+  const options = Object.entries(groupedSlots)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([startTime, originalSlots]) => ({
+      value: startTime,
+      label: originalSlots.sort().join(", "),
+    }));
+
+  cdsFillSelectElement("cdsSlot", options, "Select Time Slot");
 
   const slotEl = document.getElementById("cdsSlot");
 
@@ -388,7 +412,7 @@ function cdsGetTeacherStatus(teacher, row) {
     };
   }
 
-  const currentStartTime = cdsGetSlotStart(cdsCurrentSlot);
+  const currentStartTime = cdsGetSlotStart(row.slot || cdsCurrentSlot);
 
   const sameDateEntries = cdsEntries.filter(
     (e) =>
@@ -401,6 +425,7 @@ function cdsGetTeacherStatus(teacher, row) {
     (r) => r.id !== row.id && cdsGetRowInvigilators(r).includes(teacher),
   );
 
+  // Same starting time means the teacher is already occupied.
   const alreadyAssignedSameStartTime = sameDateEntries.some(
     (e) => cdsGetSlotStart(e.slot) === currentStartTime,
   );
@@ -450,18 +475,24 @@ function cdsRenderAssignmentRows() {
   if (!cdsCurrentDate || !cdsCurrentSlot) {
     box.innerHTML =
       '<div class="cds-empty">Choose both an exam date and a time slot.</div>';
+
     cdsCurrentRows = [];
     return;
   }
 
-  const scheduleRows =
-    (cdsSlotsByDate[cdsCurrentDate] || {})[cdsCurrentSlot] || [];
+  // Get every slot on this date having the same starting time.
+  const selectedStartTime = cdsGetSlotStart(cdsCurrentSlot);
 
-  cdsCurrentRows = scheduleRows.map((r, index) => {
+  const scheduleRows = Object.entries(cdsSlotsByDate[cdsCurrentDate] || {})
+    .filter(([slot]) => cdsGetSlotStart(slot) === selectedStartTime)
+    .flatMap(([slot, rows]) => rows.map((r) => ({ ...r, slot })));
+
+  // Apply the preferred CLASS_LIST order.
+  cdsCurrentRows = cdsSortRowsByClassOrder(scheduleRows).map((r, index) => {
     const existing = cdsEntries.find(
       (e) =>
         e.date === cdsCurrentDate &&
-        e.slot === cdsCurrentSlot &&
+        e.slot === r.slot &&
         e.className === r.className &&
         e.subject === r.subject,
     );
@@ -469,7 +500,8 @@ function cdsRenderAssignmentRows() {
     return {
       id:
         existing?.id ||
-        `cds_${index}_${cdsCurrentDate}_${cdsCurrentSlot}_${r.className}`,
+        `cds_${index}_${cdsCurrentDate}_${r.slot}_${r.className}`,
+      slot: r.slot,
       className: r.className,
       subject: r.subject,
       invigilators: existing ? cdsGetRowInvigilators(existing) : [],
@@ -495,7 +527,10 @@ function cdsRenderAssignmentRows() {
 
         return `
         <div class="cds-assignment-row" data-row-id="${cdsEscape(row.id)}">
-          <div class="cds-class-name">${cdsEscape(row.className)}</div>
+          <div class="cds-class-name">
+            ${cdsEscape(row.className)}
+            <small>${cdsEscape(row.slot)}</small>
+          </div>
 
           <div class="cds-subject-name">
             ${cdsEscape(row.subject).replace(/\n/g, "<br>")}
@@ -607,6 +642,7 @@ function cdsSelectedLabelId(rowId, index) {
 
 function cdsRenderTeacherOptionsForRow(rowId, invigilatorIndex, queryText) {
   const row = cdsCurrentRows.find((r) => r.id === rowId);
+
   const optionBox = document.getElementById(
     cdsOptionBoxId(rowId, invigilatorIndex),
   );
@@ -792,15 +828,23 @@ function cdsSaveCurrentSlotDraft() {
 }
 
 function cdsSaveCurrentSlotDraftConfirmed() {
+  const currentStartTime = cdsGetSlotStart(cdsCurrentSlot);
+
+  // Replace all saved drafts for this date and starting-time group.
   cdsEntries = cdsEntries.filter(
-    (e) => !(e.date === cdsCurrentDate && e.slot === cdsCurrentSlot),
+    (e) =>
+      !(
+        e.date === cdsCurrentDate &&
+        cdsGetSlotStart(e.slot) === currentStartTime
+      ),
   );
 
+  // Keep each row's original slot as a separate assignment record.
   cdsCurrentRows.forEach((row) => {
     cdsEntries.push({
       id: row.id,
       date: cdsCurrentDate,
-      slot: cdsCurrentSlot,
+      slot: row.slot,
       className: row.className,
       subject: row.subject,
       invigilators: [...cdsGetRowInvigilators(row)],
@@ -809,11 +853,16 @@ function cdsSaveCurrentSlotDraftConfirmed() {
 
   cdsRenderDraftAssignments();
   cdsRefreshCurrentSlotTeacherLists();
+  cdsUpdateFinalSubmitButton();
 
   SHOW_SUCCESS_POPUP(
     "Draft assignments saved. Final submission will be available after all examination slots are completed.",
   );
 }
+
+/* =========================================================
+   CHECK ALL SLOTS
+========================================================= */
 
 function cdsCheckAllSlotsComplete() {
   const pending = [];
@@ -847,6 +896,10 @@ function cdsCheckAllSlotsComplete() {
   };
 }
 
+/* =========================================================
+   FINAL SUBMISSION
+========================================================= */
+
 async function cdsSubmitFinalAssignments() {
   const pending = cdsCheckAllSlotsComplete();
 
@@ -859,6 +912,7 @@ async function cdsSubmitFinalAssignments() {
     );
   }
 
+  // Every original class and slot remains a separate output record.
   const completeAssignments = cdsEntries.map((e) => ({
     date: e.date,
     slot: e.slot,
@@ -877,9 +931,11 @@ async function cdsSubmitFinalAssignments() {
 
         SHOW_SUCCESS_POPUP(
           "Final invigilation schedule submitted successfully.",
+          homePageClick,
         );
       } catch (error) {
         console.error("Final invigilation submission error:", error);
+
         SHOW_ERROR_POPUP(
           "Unable to submit the final invigilation schedule. Please try again.",
         );
@@ -895,12 +951,89 @@ async function cdsSubmitFinalAssignments() {
    DISPLAY SAVED ASSIGNMENTS
 ========================================================= */
 
+function cdsRenderTeacherAssignmentSummary() {
+  const teacherCounts = {};
+
+  // Include every teacher, even those with zero assignments.
+  cdsTeacherList.forEach((teacher) => {
+    teacherCounts[teacher] = 0;
+  });
+
+  // Count assignments.
+  cdsEntries.forEach((entry) => {
+    const teachers = [...new Set(cdsGetEntryInvigilators(entry))];
+
+    teachers.forEach((teacher) => {
+      if (!teacher) return;
+
+      teacherCounts[teacher] = (teacherCounts[teacher] || 0) + 1;
+    });
+  });
+
+  const teachers = Object.entries(teacherCounts).sort(
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+  );
+
+  if (!teachers.length) {
+    return `
+      <div class="cds-teacher-summary">
+        <h3>Teacher-wise Assignment Summary</h3>
+        <p>No assignments available.</p>
+      </div>
+    `;
+  }
+
+  const totalAssignments = teachers.reduce(
+    (total, [, count]) => total + count,
+    0,
+  );
+
+  return `
+    <div class="cds-teacher-summary">
+      <h3>Teacher-wise Assignment Summary</h3>
+
+      <table class="cds-summary-table">
+        <thead>
+          <tr>
+            <th>Teacher</th>
+            <th>No. of Assignments</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          ${teachers
+            .map(
+              ([teacher, count]) => `
+            <tr>
+              <td>${cdsEscape(teacher)}</td>
+              <td>${count}</td>
+            </tr>
+          `,
+            )
+            .join("")}
+        </tbody>
+
+        <tfoot>
+          <tr>
+            <th>Total</th>
+            <th>${totalAssignments}</th>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  `;
+}
+
 function cdsRenderDraftAssignments() {
+  const teacherSummaryHTML = cdsRenderTeacherAssignmentSummary();
   const box = document.getElementById("cdsSavedEntries");
   if (!box) return;
 
   if (!cdsEntries.length) {
-    box.innerHTML = '<div class="cds-empty">No assignments saved yet.</div>';
+    box.innerHTML = `
+      ${teacherSummaryHTML}
+      <div class="cds-empty">No assignments saved yet.</div>
+    `;
     return;
   }
 
@@ -914,7 +1047,7 @@ function cdsRenderDraftAssignments() {
     grouped[key].push(e);
   });
 
-  box.innerHTML = Object.entries(grouped)
+  const draftHTML = Object.entries(grouped)
     .sort((a, b) => {
       const [dateA, slotA] = a[0].split("|||");
       const [dateB, slotB] = b[0].split("|||");
@@ -926,11 +1059,14 @@ function cdsRenderDraftAssignments() {
     .map(([key, rows]) => {
       const [date, slot] = key.split("|||");
 
+      // Keep class order in the saved assignments display too.
+      const sortedRows = cdsSortRowsByClassOrder(rows);
+
       return `
         <section class="cds-draft-group">
           <h4>${cdsEscape(cdsFormatDate(date))} | ${cdsEscape(slot)}</h4>
 
-          ${rows
+          ${sortedRows
             .map(
               (e) => `
             <div class="cds-draft-row">
@@ -951,6 +1087,11 @@ function cdsRenderDraftAssignments() {
       `;
     })
     .join("");
+
+  box.innerHTML = `
+    ${teacherSummaryHTML}
+    ${draftHTML}
+  `;
 }
 
 /* =========================================================
@@ -958,8 +1099,17 @@ function cdsRenderDraftAssignments() {
 ========================================================= */
 
 function cdsCloseCreateDatesheet() {
-  SHOW_SPECIFIC_DIV("menuPopup");
+  SHOW_CONFIRMATION_POPUP(
+    "Do you want to quit without submitting the changes?",
+    () => {
+      SHOW_SPECIFIC_DIV("menuPopup");
+    },
+  );
 }
+
+/* =========================================================
+   FINAL SUBMIT BUTTON
+========================================================= */
 
 function cdsUpdateFinalSubmitButton() {
   const button = document.getElementById("cdsFinalSubmitBtn");
@@ -969,6 +1119,10 @@ function cdsUpdateFinalSubmitButton() {
 
   button.disabled = !result.complete;
 }
+
+/* =========================================================
+   SAVED ENTRY HELPERS
+========================================================= */
 
 function cdsGetEntryInvigilators(entry) {
   if (Array.isArray(entry.invigilators)) {
@@ -986,4 +1140,20 @@ function cdsGetEntryInvigilators(entry) {
   if (entry.invigilator) return [entry.invigilator];
 
   return [];
+}
+
+/* =========================================================
+   CLASS ORDER
+========================================================= */
+
+function cdsSortRowsByClassOrder(rows) {
+  return [...rows].sort((a, b) => {
+    const indexA = CLASS_LIST.indexOf(a.className);
+    const indexB = CLASS_LIST.indexOf(b.className);
+
+    const orderA = indexA === -1 ? Infinity : indexA;
+    const orderB = indexB === -1 ? Infinity : indexB;
+
+    return orderA - orderB;
+  });
 }

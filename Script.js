@@ -938,9 +938,10 @@ async function openTimeTableWindow() {
   }
 }
 
-async function openExamDutyWindow() {
+async function openExamDutyWindow(all_flag = 0) {
+  let teacher_name = all_flag == 0 ? selectedTeacher : "All";
   const outputData = await CALL_API_CF("GET_TEACHER_EXAM_DUTY", {
-    teacherName: selectedTeacher,
+    teacherName: teacher_name,
   });
   if (outputData?.status && outputData.data) {
     let finalResult = outputData.data;
@@ -950,7 +951,7 @@ async function openExamDutyWindow() {
     }
 
     if (
-      Object.keys(finalResult.data[`Duty for: ${selectedTeacher}`]).length == 0
+      Object.keys(finalResult.data[`Duty for: ${teacher_name}`]).length == 0
     ) {
       SHOW_INFO_POPUP("No duty scheduled for you!");
       return;
@@ -958,13 +959,13 @@ async function openExamDutyWindow() {
 
     openVerifyDetailsWindow(
       finalResult.header,
-      [`Duty for: ${selectedTeacher}`],
+      [`Duty for: ${teacher_name}`],
       finalResult.data,
       homePageClick,
       "",
       "",
       ["Ok"],
-      Object.keys(finalResult.data[`Duty for: ${selectedTeacher}`]).sort(),
+      Object.keys(finalResult.data[`Duty for: ${teacher_name}`]).sort(),
     );
   } else {
     SHOW_ERROR_POPUP("Unable to fetch the exam duties!!");
