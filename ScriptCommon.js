@@ -32,6 +32,7 @@ function renderMenus(selectedName, roleObj) {
   SHOW_BUTTON_BY_ADMIN_ROLE("giveQPBtn", "Security Role", roleObj);
   SHOW_BUTTON_BY_ADMIN_ROLE("generateDateSheetBtn", "Security Role", roleObj);
   SHOW_BUTTON_BY_ADMIN_ROLE("gendtsheet", "Security Role", roleObj);
+  SHOW_BUTTON_BY_ADMIN_ROLE("vwexamduty", "Security Role", roleObj);
   SHOW_BUTTON_BY_ADMIN_ROLE(
     "splStudentEntryBtn",
     "Special Student Entry Role",
