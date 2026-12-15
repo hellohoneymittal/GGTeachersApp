@@ -2394,7 +2394,7 @@ function PARSE_IST_DATE(dateString) {
   return null; //  unsupported format
 }
 
-async function CALL_API_CF(apiType, data, timeout = 50000, showLoading = true) {
+async function CALL_API_CF(apiType, data, timeout = 80000, showLoading = true) {
   const onlineRes = await IS_ONLINE();
 
   if (!onlineRes) {

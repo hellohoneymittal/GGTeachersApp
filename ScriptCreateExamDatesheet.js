@@ -954,8 +954,13 @@ async function cdsSubmitFinalAssignments() {
 function cdsRenderTeacherAssignmentSummary() {
   const teacherCounts = {};
 
+  // Include every teacher, even those with zero assignments.
+  cdsTeacherList.forEach((teacher) => {
+    teacherCounts[teacher] = 0;
+  });
+
+  // Count assignments.
   cdsEntries.forEach((entry) => {
-    // Count each teacher only once per class assignment.
     const teachers = [...new Set(cdsGetEntryInvigilators(entry))];
 
     teachers.forEach((teacher) => {
@@ -965,10 +970,9 @@ function cdsRenderTeacherAssignmentSummary() {
     });
   });
 
-  const teachers = Object.entries(teacherCounts).sort((a, b) => {
-    // Higher assignment count first; alphabetical order for ties.
-    return b[1] - a[1] || a[0].localeCompare(b[0]);
-  });
+  const teachers = Object.entries(teacherCounts).sort(
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+  );
 
   if (!teachers.length) {
     return `
@@ -1097,7 +1101,9 @@ function cdsRenderDraftAssignments() {
 function cdsCloseCreateDatesheet() {
   SHOW_CONFIRMATION_POPUP(
     "Do you want to quit without submitting the changes?",
-    SHOW_SPECIFIC_DIV("menuPopup"),
+    () => {
+      SHOW_SPECIFIC_DIV("menuPopup");
+    },
   );
 }
 
